@@ -1,16 +1,15 @@
-# EventHive | PostgreSQL Event Booking
+# EventHive
 
 ## Project overview
 
-EventHive tracks users, the events they organize, and the tickets they book. It keeps cancelled bookings in the booking history and stores the original booking total so that later price changes leave past sales totals intact.
+EventHive is a PostgreSQL database for event bookings. It tracks who runs each event, who booked tickets, and how many seats are still available.
 
 ## Design considerations
 
-- Each table uses an automatically generated integer primary key. Event titles may repeat, and a user may book the same event several times.
-- Event times use `timestamptz` to represent a specific instant. Query 3 uses a fixed Dhaka cutoff with the UTC+06:00 offset.
-- Prices are stored as exact decimals in Bangladeshi taka (BDT). PostgreSQL computes the booking total from the event price when the booking is created.
-- An event starts with its full capacity available. PostgreSQL locks the event during booking and recalculates availability from confirmed ticket quantities when a booking is made or cancelled. Its seat constraint rejects any change that would put availability out of range.
-- Each event belongs to an organizer. Users of either role can book, and an organizer can only book events run by somebody else. A confirmed booking can be cancelled once. The booking remains in history and its seats become available again.
+- Events can share a title, and a user can book the same event more than once. IDs distinguish individual events and bookings.
+- Both user roles can book. An organizer can book events run by other organizers.
+- Booking tickets reduces availability. Cancelling returns those seats and keeps the booking in the history.
+- Prices use two decimal places in BDT. Each booking stores its total at the time of purchase, so a later price change leaves the old total intact.
 
 ## Table attributes
 
@@ -63,7 +62,7 @@ All columns are required. Each table has the following columns.
 | `bookings.attendee_id` | One user can make zero or more bookings | Each booking belongs to exactly one user |
 | `bookings.event_id` | One event can receive zero or more bookings | Each booking is for exactly one event |
 
-Attendance is many-to-many. A user can attend multiple events, and an event can have multiple attendees. The `bookings` table connects them and stores each reservation separately. The organizer relationship uses its own foreign key.
+`bookings` connects users and events in a many-to-many relationship (M:N). Each booking represents one reservation.
 
 ## ERD
 
@@ -114,21 +113,12 @@ erDiagram
 
 ## SQL report explanations
 
-1. **Booking history.** Two `INNER JOIN` clauses connect each booking to its user and event. The report uses the stored total, includes both statuses, and sorts by booking ID.
-2. **Events with no booking history.** A correlated `NOT EXISTS` subquery looks for any booking for each event. Even a cancelled booking counts as history. The report sorts by event ID.
-3. **Available tech events.** `WHERE` combines three conditions with `AND`. The event must be in the `tech` category, have at least one seat, and start on or after 1 February 2027 at 09:00 in Dhaka. The report sorts by start time and then event ID.
-4. **Ticket sales and revenue.** `WHERE` keeps confirmed bookings before grouping by event ID and title. `HAVING COUNT(*) > 2` keeps events with at least three confirmed booking records. Separate `SUM` expressions total tickets and stored booking prices. The report sorts by revenue descending, with event ID ascending for ties.
+1. **Booking history.** `INNER JOIN` adds the user's name and event title to each booking. The report includes cancellations and shows the original total in booking ID order.
+2. **Events with no bookings.** `NOT EXISTS` checks for any matching booking. Cloud Basics stays off the list because it has a cancelled booking. Results are sorted by event ID.
+3. **Available tech events.** `WHERE` checks the category, seat count, and cutoff of 1 February 2027 at 09:00 in Dhaka. Git Workshop starts at that time and is included. Results are sorted by start time and then event ID.
+4. **Ticket sales and revenue.** `WHERE` keeps confirmed bookings. Grouping by event ID keeps the two SQL Bootcamp events separate. `HAVING COUNT(*) > 2` checks the number of bookings. The two sums give tickets sold and revenue. Results are sorted by revenue, highest first, with event ID breaking ties.
 
-## Run the reports
-
-In a new PostgreSQL database, run the schema, optional sample data, and reports in order.
-
-```sh
-createdb eventhive
-psql -X -v ON_ERROR_STOP=1 -d eventhive -f schema.sql -f sample-data.sql -f queries.sql
-```
-
-The [assignment sample results](https://github.com/Apollo-Level2-Web-Dev/B8A3/blob/main/QUERY.md#expected-results) show the expected output. The fixture replays bookings, cancellations, and a price change from that sample.
+See the [assignment’s expected results](https://github.com/Apollo-Level2-Web-Dev/B8A3/blob/main/QUERY.md#expected-results) for all four reports.
 
 ## Viva video
 
@@ -136,4 +126,4 @@ Recording and public link pending.
 
 ## Conclusion
 
-EventHive preserves a complete booking history while keeping available seats and confirmed sales accurate. Its four reports use the same three-table schema for booking history, events with zero bookings, available tech events, and revenue.
+The same booking records answer two different questions. Every booking counts toward event history, and only confirmed bookings count toward sales.
