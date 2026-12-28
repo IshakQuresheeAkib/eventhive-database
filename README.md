@@ -118,11 +118,9 @@ erDiagram
 3. **Available tech events.** `WHERE` checks the category, seat count, and cutoff of 1 February 2027 at 09:00 in Dhaka. Git Workshop starts at that time and is included. Results are sorted by start time and then event ID.
 4. **Ticket sales and revenue.** `WHERE` keeps confirmed bookings. Grouping by event ID keeps the two SQL Bootcamp events separate. `HAVING COUNT(*) > 2` checks the number of bookings. The two sums give tickets sold and revenue. Results are sorted by revenue, highest first, with event ID breaking ties.
 
-See the [assignment’s expected results](https://github.com/Apollo-Level2-Web-Dev/B8A3/blob/main/QUERY.md#expected-results) for all four reports.
-
 ## Viva video
 
-Recording and public link pending.
+[Watch the EventHive viva video](https://drive.google.com/file/d/1MJxiOn8aYj3RF0HtmroDh7tGwGVI-gut/view?usp=drivesdk)
 
 ## Conclusion
 
